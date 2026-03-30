@@ -1,0 +1,341 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Space Mono', monospace; }
+  #app { padding: 1.5rem 0; }
+  .ticker-bar {
+    display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem;
+  }
+  .ticker-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    color: var(--color-text-primary);
+    letter-spacing: 2px;
+  }
+  .ticker-price {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .ticker-change {
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 4px;
+  }
+  .up { background: #d4f7e7; color: #0a6640; }
+  .down { background: #fde8e8; color: #921f1f; }
+  .flat { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+  .meta-row {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .meme-card {
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .meme-visual {
+    font-size: 80px;
+    margin-bottom: 1rem;
+    line-height: 1;
+  }
+  .meme-top {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 0.5rem;
+  }
+  .meme-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    color: var(--color-text-primary);
+    text-align: center;
+    line-height: 1.2;
+    max-width: 500px;
+  }
+  .meme-caption {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    margin-top: 1rem;
+    text-align: center;
+    font-style: italic;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-md);
+    padding: 0.75rem 1rem;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .stat-val {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .refresh-btn {
+    width: 100%;
+    padding: 0.75rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: var(--border-radius-md);
+  }
+  .loading-state {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
+  .mood-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    align-items: center;
+  }
+  .mood-label {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+  .mood-seg {
+    height: 6px;
+    border-radius: 3px;
+    flex: 1;
+    background: var(--color-border-tertiary);
+    transition: background 0.3s;
+  }
+  .mood-indicator {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
+    margin-left: 4px;
+    font-weight: 700;
+  }
+</style>
+
+<div id="app">
+  <div class="loading-state" id="loading">fetching market data...</div>
+  <div id="content" style="display:none;"></div>
+</div>
+
+<script>
+const MEMES = {
+  massive_up: {
+    visual: "🚀",
+    top: "Sir, this is a Wendy's",
+    text: "BUT MY PORTFOLIO",
+    caption: "up big. everyone suddenly a genius."
+  },
+  up: {
+    visual: "📈",
+    top: "that guy at the BBQ explaining",
+    text: "STOCKS ONLY GO UP",
+    caption: "up today. resume the cope."
+  },
+  slight_up: {
+    visual: "🐢",
+    top: "technically",
+    text: "STONKS",
+    caption: "up a bit. better than a poke in the eye."
+  },
+  flat: {
+    visual: "😐",
+    top: "the market today:",
+    text: "NOTHING BURGER WITH CHEESE",
+    caption: "flat. volatility took the day off."
+  },
+  slight_down: {
+    visual: "😬",
+    top: "me: it's just a dip",
+    text: "ALSO ME: SHOULD I SELL EVERYTHING",
+    caption: "down a bit. probably fine."
+  },
+  down: {
+    visual: "📉",
+    top: "portfolio update:",
+    text: "IT'S NOT A LOSS IF I DON'T LOOK",
+    caption: "down today. the chart is not your friend."
+  },
+  massive_down: {
+    visual: "🔥",
+    top: "this is fine",
+    text: "THIS IS FINE",
+    caption: "down big. everyone suddenly a philosopher."
+  }
+};
+
+function getMeme(changePct) {
+  if (changePct >= 2) return MEMES.massive_up;
+  if (changePct >= 0.5) return MEMES.up;
+  if (changePct > 0) return MEMES.slight_up;
+  if (changePct === 0 || (changePct > -0.1 && changePct < 0.1)) return MEMES.flat;
+  if (changePct > -0.5) return MEMES.slight_down;
+  if (changePct > -2) return MEMES.down;
+  return MEMES.massive_down;
+}
+
+function getMoodSegs(changePct) {
+  const clamped = Math.max(-3, Math.min(3, changePct));
+  const normalized = (clamped + 3) / 6;
+  const filled = Math.round(normalized * 10);
+  const colors = ['#e24b4a','#e24b4a','#f09595','#f0995b','#facd75','#97c459','#3dba7a','#1a9a5c','#0f7a48','#0f7a48'];
+  let segs = '';
+  for (let i = 0; i < 10; i++) {
+    const color = i < filled ? colors[i] : 'var(--color-border-tertiary)';
+    segs += `<div class="mood-seg" style="background:${color}"></div>`;
+  }
+  return segs;
+}
+
+function getMoodWord(changePct) {
+  if (changePct >= 2) return 'EUPHORIC';
+  if (changePct >= 0.5) return 'BULLISH';
+  if (changePct > 0) return 'OKAY';
+  if (Math.abs(changePct) < 0.1) return 'MEH';
+  if (changePct > -0.5) return 'NERVOUS';
+  if (changePct > -2) return 'BEARISH';
+  return 'DOOMER';
+}
+
+async function fetchData() {
+  const prompt = `You are a financial data API. Return ONLY a JSON object, no markdown, no explanation, nothing else.
+
+Return this exact structure with realistic S&P 500 data as of today March 30, 2026:
+{
+  "price": 5600.00,
+  "change": 12.34,
+  "change_pct": 0.22,
+  "open": 5590.00,
+  "high": 5615.00,
+  "low": 5582.00,
+  "ytd_pct": 2.5,
+  "volume": "3.2B",
+  "mood_sentence": "A one-sentence blunt market summary in plain English, max 12 words, no fluff."
+}
+
+Use your best knowledge of current S&P 500 levels. Be realistic. Return ONLY valid JSON.`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 300,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await res.json();
+  const text = data.content.map(b => b.text || '').join('').replace(/```json|```/g,'').trim();
+  return JSON.parse(text);
+}
+
+function render(d) {
+  const meme = getMeme(d.change_pct);
+  const dirClass = d.change_pct > 0.05 ? 'up' : d.change_pct < -0.05 ? 'down' : 'flat';
+  const sign = d.change >= 0 ? '+' : '';
+  const ytdSign = d.ytd_pct >= 0 ? '+' : '';
+
+  document.getElementById('content').innerHTML = `
+    <div class="ticker-bar">
+      <div class="ticker-name">S&amp;P 500</div>
+      <div class="ticker-price">${d.price.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+      <div class="ticker-change ${dirClass}">${sign}${d.change.toFixed(2)} (${sign}${d.change_pct.toFixed(2)}%)</div>
+    </div>
+    <div class="meta-row">EST · March 30, 2026 · AI-estimated data</div>
+
+    <div class="meme-card">
+      <div class="meme-visual">${meme.visual}</div>
+      <div class="meme-top">${meme.top}</div>
+      <div class="meme-text">${meme.text}</div>
+      <div class="meme-caption">${meme.caption}</div>
+    </div>
+
+    <div class="mood-bar">
+      <div class="mood-label">Mood</div>
+      ${getMoodSegs(d.change_pct)}
+      <div class="mood-indicator">${getMoodWord(d.change_pct)}</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Open</div>
+        <div class="stat-val">${d.open.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">High</div>
+        <div class="stat-val" style="color:#0a6640">${d.high.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Low</div>
+        <div class="stat-val" style="color:#921f1f">${d.low.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">YTD</div>
+        <div class="stat-val ${d.ytd_pct >= 0 ? 'up' : 'down'}" style="background:transparent;padding:0;">${ytdSign}${d.ytd_pct.toFixed(1)}%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Volume</div>
+        <div class="stat-val">${d.volume}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Vibe</div>
+        <div class="stat-val" style="font-size:0.85rem">${getMoodWord(d.change_pct)}</div>
+      </div>
+    </div>
+
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:0.75rem 1rem;margin-bottom:1.5rem;font-size:13px;color:var(--color-text-secondary);border-left:2px solid var(--color-border-secondary);">
+      "${d.mood_sentence}"
+    </div>
+
+    <button class="refresh-btn" onclick="init()">REFRESH MEME ↻</button>
+  `;
+}
+
+async function init() {
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('content').style.display = 'none';
+  try {
+    const d = await fetchData();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('content').style.display = 'block';
+    render(d);
+  } catch(e) {
+    document.getElementById('loading').textContent = 'failed to load. market probably down too.';
+  }
+}
+
+init();
+</script>
